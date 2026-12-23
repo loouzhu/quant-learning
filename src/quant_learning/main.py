@@ -38,6 +38,7 @@ def calculate_indicators(df: pd.DataFrame) -> pd.DataFrame:
     df["累计净值"] = (1 + df["收益率"].fillna(0)).cumprod()
     df["历史最高净值"] = df["累计净值"].cummax()
     df["回撤"] = df["累计净值"] / df["历史最高净值"] - 1
+    # adjust=False 表示严格使用递推式计算，不允许加权平均
     df["EMA12"] = df["收盘"].ewm(span=12, adjust=False).mean()
     df["EMA26"] = df["收盘"].ewm(span=26, adjust=False).mean()
     df["DIF"] = df["EMA12"] - df["EMA26"]
