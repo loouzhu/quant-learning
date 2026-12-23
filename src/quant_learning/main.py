@@ -38,6 +38,18 @@ def calculate_indicators(df: pd.DataFrame) -> pd.DataFrame:
     df["累计净值"] = (1 + df["收益率"].fillna(0)).cumprod()
     df["历史最高净值"] = df["累计净值"].cummax()
     df["回撤"] = df["累计净值"] / df["历史最高净值"] - 1
+    df["EMA12"] = df["收盘"].ewm(span=12, adjust=False).mean()
+    df["EMA26"] = df["收盘"].ewm(span=26, adjust=False).mean()
+    df["DIF"] = df["EMA12"] - df["EMA26"]
+    df["DEA"] = df["DIF"].ewm(span=9, adjust=False).mean()
+    df["MACD"] = 2 * (df["DIF"] - df["DEA"])
+    delta = df["收盘"].diff()
+    gain = delta.clip(lower=0)
+    loss = -delta.clip(upper=0)
+    avg_gain = gain.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    avg_loss = loss.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    rs = avg_gain / avg_loss
+    df["RSI"] = 100 - (100 / (1 + rs))
     return df
 
 
@@ -50,6 +62,8 @@ def save_data(df: pd.DataFrame, symbol: str):
 
 def plot_data(df: pd.DataFrame):
     """绘制行情图"""
+    plt.rcParams["font.sans-serif"] = ["SimHei"]
+    plt.rcParams["axes.unicode_minus"] = False
     plt.figure(figsize=(14, 6))
     plt.plot(df["日期"], df["收盘"], label="Close")
     plt.plot(df["日期"], df["MA5"], label="MA5")
@@ -60,6 +74,19 @@ def plot_data(df: pd.DataFrame):
     plt.grid(alpha=0.3)
     plt.tight_layout()
     plt.show()
+
+
+def etf_trend_strategy(df: pd.DataFrame):
+    """MA+MACD+RSI组合策略"""
+    buy_condition = (
+        (df["MA5"] > df["MA20"])
+        & (df["DIF"] > df["DEA"])
+        & (df["RSI"] > 50 & df["RSI"] < 70)
+    )
+    sell_condition = (df["MA5"] < df["MA20"]) | (df["DIF"] < df["DEA"])
+    df["signal"] = 0
+    df.loc[buy_condition, "signal"] = 1
+    df.loc[sell_condition, "signal"] = -1
 
 
 def main():
