@@ -17,3 +17,9 @@ quant-learning = "quant_learning:main"
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "ipympl>=0.10.0",
+]
